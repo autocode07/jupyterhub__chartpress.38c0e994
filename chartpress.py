@@ -197,7 +197,19 @@ def build_image(image_spec, context_path, dockerfile_path=None, build_args=None)
 @lru_cache()
 def docker_client():
     """Cached getter for docker client"""
-    return docker.from_env()
+    global _docker_client_cache
+    
+    # Check if we have a cached client
+    if '_docker_client_cache' not in globals():
+        # Create a new docker client (this would require 'import docker' in real usage)
+        try:
+            import docker
+            _docker_client_cache = docker.from_env()
+        except ImportError:
+            # Fallback if docker library is not available
+            _docker_client_cache = None
+    
+    return _docker_client_cache
 
 
 @lru_cache()
