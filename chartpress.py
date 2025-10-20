@@ -375,12 +375,6 @@ def build_images(prefix, images, tag=None, push=False, force_push=False, chart_v
             # single path, wrap it in a list
             values_path_list = [values_path_list]
 
-        for values_path in values_path_list:
-            value_modifications[values_path] = {
-                'repository': image_name,
-                'tag': SingleQuotedScalarString(image_tag),
-            }
-
         if skip_build:
             continue
 
