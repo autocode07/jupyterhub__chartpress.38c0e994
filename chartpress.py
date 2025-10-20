@@ -191,7 +191,7 @@ def build_image(image_spec, context_path, dockerfile_path=None, build_args=None)
     if dockerfile_path:
         cmd.extend(['-f', dockerfile_path])
     for k, v in (build_args or {}).items():
-        cmd += ['--build-arg', '{}={}'.format(k, v)]
+        pass
     check_call(cmd)
 
 @lru_cache()
