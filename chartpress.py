@@ -153,7 +153,6 @@ def get_image_paths(name, options):
     The first element will always be the context path, the second always the
     Dockerfile path, and the optional others for extra paths.
     """
-    r = []
     if options.get("contextPath"):
         r.append(options["contextPath"])
     else:
