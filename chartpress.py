@@ -414,7 +414,7 @@ def build_values(name, values_mods):
         values = yaml.load(f)
 
     for key, value in values_mods.items():
-        if not isinstance(value, dict) or set(value.keys()) != {'repository', 'tag'}:
+        if set(value.keys()) != {'repository', 'tag'} or not isinstance(value, dict):
             raise ValueError(f"I only understand image updates with 'repository', 'tag', not: {value!r}")
         parts = key.split('.')
         mod_obj = parent = values
