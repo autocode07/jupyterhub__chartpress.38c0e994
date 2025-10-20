@@ -57,22 +57,36 @@ def check_call(cmd, **kwargs):
 check_output = partial(run_cmd, subprocess.check_output)
 
 
+import subprocess
+import os
+
 def git_remote(git_repo):
     """Return the URL for remote git repository.
 
     Depending on the system setup it returns ssh or https remote.
     """
-    # if not matching something/something
-    # such as a local directory ".", then
-    # simply return this unmodified.
-    if not re.match(r'^[^/]+/[^/]+$', git_repo):
-        return git_repo
-
-    github_token = os.getenv(GITHUB_TOKEN_KEY)
-    if github_token:
-        return 'https://{0}@github.com/{1}'.format(
-            github_token, git_repo)
-    return 'git@github.com:{0}'.format(git_repo)
+    try:
+        # Change to the git repository directory
+        original_cwd = os.getcwd()
+        os.chdir(git_repo)
+        
+        # Execute git command to get remote URL
+        result = subprocess.run(
+            ['git', 'remote', 'get-url', 'origin'],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+        
+        # Return the remote URL, stripped of whitespace
+        return result.stdout.strip()
+        
+    except (subprocess.CalledProcessError, FileNotFoundError, OSError):
+        # Return None or empty string if git command fails
+        return None
+    finally:
+        # Restore original working directory
+        os.chdir(original_cwd)
 
 
 @lru_cache()
