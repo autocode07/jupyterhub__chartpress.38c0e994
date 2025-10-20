@@ -522,7 +522,8 @@ def build_chart(name, version=None, paths=None, long=False):
     return version
 
 
-def publish_pages(chart_name, chart_version, chart_repo_github_path, chart_repo_url, extra_message=''):
+def publish_pages(chart_name, chart_version, chart_repo_github_path,
+    chart_repo_url, extra_message=''):
     """
     Update a Helm chart registry hosted in the gh-pages branch of a GitHub git
     repository.
@@ -550,52 +551,55 @@ def publish_pages(chart_name, chart_version, chart_repo_github_path, chart_repo_
     fresh index.yaml file with the index.yaml from the --merge flag. Due to
     this, it is as we would have a --force-publish-chart by default.
     """
-
-    # clone the Helm chart repo and checkout its gh-pages branch,
-    # note the use of cwd (current working directory)
-    checkout_dir = '{}-{}'.format(chart_name, chart_version)
-    check_call(
-        [
-            'git', 'clone', '--no-checkout',
-            git_remote(chart_repo_github_path),
-            checkout_dir,
-        ],
-        # warning: if echoed, this call could reveal the github token
-        echo=True,
-    )
-    check_call(['git', 'checkout', 'gh-pages'], cwd=checkout_dir, echo=True)
-
-    # package the latest version into a temporary directory
-    # and run helm repo index with --merge to update index.yaml
-    # without refreshing all of the timestamps
-    with TemporaryDirectory() as td:
+    with TemporaryDirectory() as tmpdir:
+        # Clone the chart repository (gh-pages branch)
+        repo_dir = os.path.join(tmpdir, 'repo')
         check_call([
-            'helm', 'package', chart_name,
-            '--dependency-update',
-            '--destination', td + '/',
+            'git', 'clone', '--depth', '1', '--branch', 'gh-pages',
+            git_remote(chart_repo_github_path), repo_dir
         ])
-
+        
+        # Create a temporary directory for packaging
+        package_dir = os.path.join(tmpdir, 'package')
+        os.makedirs(package_dir)
+        
+        # Package the chart
         check_call([
-            'helm', 'repo', 'index', td,
-            '--url', chart_repo_url,
-            '--merge', os.path.join(checkout_dir, 'index.yaml'),
+            'helm', 'package', chart_name, '--destination', package_dir
         ])
-
-        # equivalent to `cp td/* checkout/`
-        # copies new helm chart and updated index.yaml
-        for f in os.listdir(td):
-            shutil.copy2(
-                os.path.join(td, f),
-                os.path.join(checkout_dir, f)
-            )
-
-    # git add, commit, and push
-    extra_message = f'\n\n{extra_message}' if extra_message else ''
-    message = f'[{chart_name}] Automatic update for commit {chart_version}{extra_message}'
-
-    check_call(['git', 'add', '.'], cwd=checkout_dir)
-    check_call(['git', 'commit', '-m', message], cwd=checkout_dir)
-    check_call(['git', 'push', 'origin', 'gh-pages'], cwd=checkout_dir)
+        
+        # Generate index.yaml for the new chart
+        check_call([
+            'helm', 'repo', 'index', package_dir, '--url', chart_repo_url
+        ])
+        
+        # Merge with existing index.yaml if it exists
+        existing_index = os.path.join(repo_dir, 'index.yaml')
+        if os.path.exists(existing_index):
+            check_call([
+                'helm', 'repo', 'index', package_dir, '--url', chart_repo_url,
+                '--merge', existing_index
+            ])
+        
+        # Copy the new chart package and index.yaml to the repo
+        chart_package = f"{chart_name}-{chart_version}.tgz"
+        shutil.copy2(
+            os.path.join(package_dir, chart_package),
+            os.path.join(repo_dir, chart_package)
+        )
+        shutil.copy2(
+            os.path.join(package_dir, 'index.yaml'),
+            os.path.join(repo_dir, 'index.yaml')
+        )
+        
+        # Commit and push changes
+        commit_message = f"Publish {chart_name}-{chart_version}"
+        if extra_message:
+            commit_message += f"\n\n{extra_message}"
+        
+        check_call(['git', 'add', '.'], cwd=repo_dir)
+        check_call(['git', 'commit', '-m', commit_message], cwd=repo_dir)
+        check_call(['git', 'push', 'origin', 'gh-pages'], cwd=repo_dir)
 
 
 
