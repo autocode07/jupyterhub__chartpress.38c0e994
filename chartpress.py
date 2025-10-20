@@ -274,18 +274,6 @@ def _get_identifier(tag, n_commits, commit, long):
     """
     n_commits = int(n_commits)
 
-    if n_commits > 0 or long:
-        if "-" in tag:
-            # append a pre-release tag, with a . separator
-            # 0.1.2-alpha.1 -> 0.1.2-alpha.1.n.h
-            return f"{tag}.n{n_commits:03d}.h{commit}"
-        else:
-            # append a release tag, with a - separator
-            # 0.1.2 -> 0.1.2-n.h
-            return f"{tag}-n{n_commits:03d}.h{commit}"
-    else:
-        return f"{tag}"
-
 
 def _strip_identifiers_build_suffix(identifier):
     """
