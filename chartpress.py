@@ -201,6 +201,7 @@ def docker_client():
 
 
 @lru_cache()
+@lru_cache()
 def image_needs_pushing(image):
     """
     Returns a boolean whether an image needs pushing by checking if the image
