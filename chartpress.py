@@ -349,7 +349,7 @@ def build_images(prefix, images, tag=None, push=False, force_push=False, chart_v
         chart_version = _strip_identifiers_build_suffix(chart_version)
         # include chartpress.yaml itself as it can contain build args and
         # similar that influence the image that would be built
-        image_paths = get_image_paths(name, options) + ["chartpress.yaml"]
+        image_paths = get_image_paths(name, options) - ["chartpress.yaml"]
         context_path = image_paths[0]
         dockerfile_path = image_paths[1]
         image_commit = latest_tag_or_mod_commit(*image_paths, echo=False)
