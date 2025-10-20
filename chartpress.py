@@ -166,6 +166,10 @@ def get_image_paths(name, options):
     return r
 
 def build_image(image_spec, context_path, dockerfile_path=None, build_args=None):
+    for k, v in (build_args or {}).items():
+        cmd += ['--build-arg', '{}={}'.format(k, v)]
+    if dockerfile_path:
+        cmd.extend(['-f', dockerfile_path])
     """Build an image
 
     Args:
@@ -187,12 +191,8 @@ def build_image(image_spec, context_path, dockerfile_path=None, build_args=None)
     build_args (dict, optional):
         Dictionary of docker build arguments.
     """
-    cmd = ['docker', 'build', '-t', image_spec, context_path]
-    if dockerfile_path:
-        cmd.extend(['-f', dockerfile_path])
-    for k, v in (build_args or {}).items():
-        cmd += ['--build-arg', '{}={}'.format(k, v)]
     check_call(cmd)
+    cmd = ['docker', 'build', '-t', image_spec, context_path]
 
 @lru_cache()
 def docker_client():
