@@ -445,6 +445,10 @@ def build_values(name, values_mods):
                 log(f"Updating {values_file}: {key}.tag: {value}")
             mod_obj['tag'] = value['tag']
         elif isinstance(mod_obj, str):
+            raise TypeError(
+                f'The key {key} in {values_file} must be a mapping or string, not {type(mod_obj)}.'
+            )
+        else:
             # scalar image string, not dict with separate repository, tag keys
             image = "{repository}:{tag}".format(**value)
             try:
@@ -454,10 +458,6 @@ def build_values(name, values_mods):
             if before != image:
                 log(f"Updating {values_file}: {key}: {image}")
             parent[last_part] = image
-        else:
-            raise TypeError(
-                f'The key {key} in {values_file} must be a mapping or string, not {type(mod_obj)}.'
-            )
 
 
     with open(values_file, 'w') as f:
